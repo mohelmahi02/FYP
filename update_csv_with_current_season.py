@@ -1,10 +1,14 @@
+import os
 import requests
 import pandas as pd
 from datetime import datetime
 import shutil
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # API setup
-API_KEY = "73dfd402f27440d4aff1f6d50185fb3a"
+API_KEY = os.getenv("FOOTBALL_DATA_API_KEY")
 BASE_URL = "https://api.football-data.org/v4/competitions/PL/matches"
 HEADERS = {"X-Auth-Token": API_KEY}
 

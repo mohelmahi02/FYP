@@ -1,7 +1,11 @@
+import os
 import requests
 from datetime import datetime, timedelta, timezone
+from dotenv import load_dotenv
 
-API_KEY = "73dfd402f27440d4aff1f6d50185fb3a"
+load_dotenv()
+
+API_KEY = os.getenv("FOOTBALL_DATA_API_KEY")
 BASE_URL = "https://api.football-data.org/v4/competitions/PL/matches"
 HEADERS = {"X-Auth-Token": API_KEY}
 

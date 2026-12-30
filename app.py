@@ -20,7 +20,6 @@ from services.db_service import (
 from services.prediction_feature_service import build_prediction_features
 from services.standings_service import get_current_standings, get_full_standings 
 
-print(f"DEBUG: DATABASE_URL = {os.getenv('DATABASE_URL', 'NOT SET')}")
 
 # Flask App Setup
 
@@ -31,7 +30,7 @@ CORS(app)
 
 # Constants
 
-API_KEY = "73dfd402f27440d4aff1f6d50185fb3a"
+API_KEY = os.getenv("FOOTBALL_DATA_API_KEY")
 BASE_URL = "https://api.football-data.org/v4/competitions/PL/matches"
 HEADERS = {"X-Auth-Token": API_KEY}
 

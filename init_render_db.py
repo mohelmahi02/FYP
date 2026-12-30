@@ -1,7 +1,11 @@
+import os
 import psycopg2
+from dotenv import load_dotenv
 
-# Render EXTERNAL database URL
-DATABASE_URL = "postgresql://fyp_user:QBNHDXFxOrXfGHLX6waDOAXsqcrgwe79@dpg-d6jdf77gi27c73d3b580-a.oregon-postgres.render.com/fyp_e26g"
+load_dotenv()
+
+# Read from .env (never commit the real URL)
+DATABASE_URL = os.environ["DATABASE_URL"]
 
 conn = psycopg2.connect(DATABASE_URL)
 cur = conn.cursor()

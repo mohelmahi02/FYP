@@ -1,310 +1,116 @@
-# AI-Powered Premier League Match Predictor
+# Premier League Match Predictor
 
-A full-stack web application that uses machine learning to predict Premier League match outcomes. Built with Flask, React, and PostgreSQL, deployed on Render.com.
+A full-stack web app that uses machine learning to predict Premier League results, then checks itself against what really happened.
 
-** Live App:** https://fyp-frontend-wgcl.onrender.com
+Final Year Project, BSc (Hons) Computing, Atlantic Technological University, 2025–26.
 
-** Screencast Demo: https://go.screenpal.com/watch/cOfOqKnOks3 **
+**[Watch the demo](https://go.screenpal.com/watch/cOfOqKnOks3)** · **[Read the dissertation](FYP_Dissertation.pdf)**
 
-** Current Performance:** 36.76% accuracy across 68 real-world predictions (GW27-30, 2025-26 season)
+## The problem
 
----
+Football is hard to predict. Matches often turn on a single goal, and even commercial models with private data struggle to get past about 55% accuracy.
 
-## Features
+I wanted to answer one question: **how close can machine learning get using only public data?** To test that fairly, the system had to predict real fixtures before they were played, not just score well on old results.
 
-- **Match Predictions**: ML-powered predictions for upcoming Premier League fixtures
-- **Live League Table**: Real-time standings from football-data.org API
-- **Historical Performance**: Track prediction accuracy across multiple gameweeks
-- **Model Comparison**: Compare Logistic Regression, Random Forest, and Decision Tree
-- **16 Feature System**: Form metrics, goals, positions, and draw rates
+## My approach
 
----
+1. **Data:** 2,261 matches from three seasons (2023–24 to 2025–26), plus live league standings from the football-data.org API.
+2. **Features:** 16 per match, covering recent form, goals scored and conceded, draw rates and league position.
+3. **Models:** compared Logistic Regression, Random Forest and Decision Tree, splitting the data by season so models were tested on later matches than they trained on.
+4. **Application:** a Flask API serves predictions from PostgreSQL to a React dashboard.
+5. **Evaluation:** a script compares each stored prediction with the real result after every gameweek.
 
-## Tech Stack
+### Why these technologies
 
-### Backend
-- **Python 3.12** - Core language
-- **Flask** - REST API framework
-- **PostgreSQL** - Database (Render managed)
-- **scikit-learn** - Machine learning (Logistic Regression)
-- **pandas** - Data processing
-- **psycopg2** - PostgreSQL driver
-- **python-dotenv** - Environment management
+| Choice | Reason |
+|---|---|
+| Logistic Regression | Best of the three models in the comparison, and easy to interpret |
+| Flask | The project needed a small REST API, not a full web framework |
+| PostgreSQL | Stores predictions so they can be checked against real results later |
+| React | Separate pages for predictions, history, model comparison and team stats |
 
-### Frontend
-- **React 19** - UI framework
-- **React Router** - Client-side routing
-- **Tailwind CSS** - Styling
-- **Axios** - HTTP client
+## Problems I solved
 
-### Deployment
-- **Render.com** - Backend & database hosting
-- **GitHub Actions** - CI/CD pipeline
+**The model never predicted a draw.** Draws were only about 25% of the training data, so the model learned to ignore them. I added a rule: if no outcome reaches 40% probability, predict a draw. This helped, but draws are still the weakest area.
 
----
+**Team names didn't match.** One source used "Man City" and another used "Manchester City FC". I added a mapping that converts every name to one standard form.
 
-## Installation
+**It favoured home teams.** In gameweek 29 it got only 1 of 10 right, because five away teams won and it had predicted one. Error analysis traced this to home advantage in the older training data.
 
-### Prerequisites
-- Python 3.12+
-- Node.js 18+
-- PostgreSQL (optional - can use Render database)
+## Results
 
-### 1. Clone Repository
+Tested on 68 real matches across gameweeks 27–33 of the 2025–26 season:
+
+| Gameweek | Correct |
+|---|---|
+| 27 | 3 / 10 |
+| 28 | 4 / 10 |
+| 29 | 1 / 10 |
+| 30 | 3 / 10 |
+| 31 | 4 / 8 |
+| 32 | 4 / 10 |
+| 33 | 6 / 10 |
+| **Overall** | **25 / 68 (36.8%)** |
+
+This missed my 40–50% target, and always picking the home team would score about 45% on historical data. Testing on real fixtures exposed that gap, which the 59.7% score from model development had hidden.
+
+### What I would do next
+
+- Handle class imbalance during training with class weights or resampling, instead of a fixed threshold
+- Add injury and line-up data
+- Reduce the home bias by giving recent seasons more weight
+- Measure every model against the "always pick home" baseline from the start
+
+## Tech stack
+
+**Back end:** Python 3.12, Flask, PostgreSQL, scikit-learn, pandas
+**Front end:** React, React Router, Tailwind CSS, Axios
+
+## Run it locally
+
+You need Python 3.12+, Node.js 18+, PostgreSQL and a free [football-data.org](https://www.football-data.org/client/register) API key.
+
 ```bash
 git clone https://github.com/mohelmahi02/FYP.git
 cd FYP
+pip install -r requirements.txt
 ```
 
-### 2. Backend Setup
+Create a `.env` file in the project root (never commit it):
+
+```
+DATABASE_URL=your_postgresql_url
+FOOTBALL_DATA_API_KEY=your_api_key
+```
+
+Set up the database and start the API:
+
 ```bash
-# Install Python dependencies
-pip install -r requirements.txt --break-system-packages
-
-# Create .env file
-cat > .env << 'ENVEOF'
-DATABASE_URL=your_postgresql_url_here
-FOOTBALL_DATA_API_KEY=your_api_key_here
-ENVEOF
+python init_render_db.py
+python app.py
 ```
 
-**Get API Key:** Sign up at https://www.football-data.org/client/register
+In a second terminal, start the front end:
 
-### 3. Frontend Setup
 ```bash
 cd frontend
 npm install
-```
-
-### 4. Database Initialization
-```bash
-# Run initialization script (uses DATABASE_URL from .env)
-python init_render_db.py
-```
-
----
-
-## Running Locally
-
-### Start Backend
-```bash
-# From project root
-python app.py
-# Backend runs at http://localhost:5000
-```
-
-### Start Frontend
-```bash
-# From frontend directory
 npm start
-# Frontend runs at http://localhost:3000
 ```
 
----
+## API
 
-## Project Structure
-```
-FYP/
-├── app.py                      # Flask API server
-├── train_model.py              # ML model training
-├── make_predictions.py         # Generate predictions
-├── update_csv_with_current_season.py  # Fetch latest results
-├── requirements.txt            # Python dependencies
-├── .env                        # Environment variables (not in git)
-│
-├── services/
-│   ├── db_service.py          # Database operations
-│   ├── prediction_feature_service.py  # Feature engineering
-│   ├── standings_service.py    # Live standings API
-│   ├── compare_results.py      # Match predictions vs actuals
-│   └── evaluation_service.py   # Calculate accuracy
-│
-├── models/
-│   ├── logistic_regression.pkl
-│   ├── random_forest.pkl
-│   └── decision_tree.pkl
-│
-├── data/
-│   ├── premier_league.csv      # Historical match data (12,441 matches)
-│   └── fixtures_gw24_38.csv    # 2025-26 season fixtures
-│
-└── frontend/
-    ├── src/
-    │   ├── components/
-    │   │   ├── Dashboard.jsx
-    │   │   ├── History.jsx
-    │   │   ├── ModelComparison.jsx
-    │   │   └── TeamStats.jsx
-    │   └── services/
-    │       └── api.js
-    └── package.json
-```
-
----
-
-## API Endpoints
-
-### Backend (http://localhost:5000/api)
-```
-GET  /health              - Health check
-GET  /models              - Model accuracies
-GET  /predictions         - Upcoming predictions
-GET  /history?limit=N     - Past predictions
-GET  /accuracy            - Overall accuracy stats
-GET  /standings           - Current Premier League table
-```
-
----
-
-## Machine Learning Pipeline
-
-### Training
-```bash
-python train_model.py
-```
-
-**Process:**
-1. Loads 2,261 matches from last 3 seasons (2023-2026)
-2. Engineers 16 features per match
-3. Trains 3 models (Logistic Regression, Random Forest, Decision Tree)
-4. Saves best model (Logistic Regression: 59.74% training accuracy)
-
-### Features (16 total)
-1. HomeForm5 - Last 5 games points (home team)
-2. AwayForm5 - Last 5 games points (away team)
-3. HomeGoalsAvg - Average goals scored
-4. AwayGoalsAvg - Average goals scored
-5. HomeConcededAvg - Average goals conceded
-6. AwayConcededAvg - Average goals conceded
-7. FormCloseness - Form difference
-8. GoalsCloseness - Goals difference
-9. HomeDrawRate - Draw rate (last 5)
-10. AwayDrawRate - Draw rate (last 5)
-11. HomePosition - Form-based ranking
-12. AwayPosition - Form-based ranking
-13. PositionGap - Position difference
-14. **HomeTablePos** - Actual league position (from API)
-15. **AwayTablePos** - Actual league position (from API)
-16. **TablePosGap** - Actual position difference
-
-### Prediction
-```bash
-python make_predictions.py
-```
-
-**Process:**
-1. Fetches next gameweek fixtures
-2. Calculates 16 features per match
-3. Generates probabilities (Home/Draw/Away)
-4. Saves predictions to database
-
----
-
-## Weekly Update Workflow
-
-After each gameweek completes:
-```bash
-# 1. Update CSV with latest results
-python update_csv_with_current_season.py
-
-# 2. Compare predictions vs actual results
-python -m services.compare_results
-
-# 3. Check updated accuracy
-python -m services.evaluation_service
-
-# 4. Retrain model (optional)
-python train_model.py
-
-# 5. Generate next gameweek predictions
-python make_predictions.py
-```
-
----
-
-## Real-World Performance
-
-**Gameweek Results (2025-26 Season):**
-- **GW27:** 30% (3/10 correct)
-- **GW28:** 40% (4/10 correct)
-- **GW29:** 10% (1/10 correct)
-- **GW30:** 30% (3/10 correct)
-- **GW31:** 50% (4/8 correct)
-- **GW32:** 40% (4/10 correct)
-- **GW33:** 60% (5/10 correct) — Best gameweek, exceeds industry standard
-- 
-
-**Overall: 36.76% (25/68 predictions)**
-
-**Model Training Accuracy:** 59.74% (Logistic Regression)
-
-**Industry Benchmarks:**
-- Professional bookmakers: 50-55%
-- Academic research: 40-50%
-- This project: 36.76% (real-world)
--This project best gameweek: 60% (GW33)
-
----
-
-## Environment Variables
-```bash
-# Required for backend
-DATABASE_URL=postgresql://user:pass@host:5432/dbname
-FOOTBALL_DATA_API_KEY=your_api_key_here
-```
-
----
-
-## Deployment
-
-### Render.com Setup
-
-**Backend Service:**
-1. Create new Web Service
-2. Connect GitHub repo
-3. Build command: `pip install -r requirements.txt`
-4. Start command: `gunicorn app:app`
-5. Add environment variables
-
-**Frontend (Static Site):**
-1. Create Static Site
-2. Build command: `cd frontend && npm install && npm run build`
-3. Publish directory: `frontend/build`
-
----
-
-## Future Improvements
-
-- [ ] Add momentum/streak features
-- [ ] Integrate injury data
-- [ ] Ensemble model combining multiple algorithms
-- [ ] Incorporate bookmaker odds as features
-- [ ] Automate weekly prediction generation
-- [ ] Add confidence-based filtering (show only >60% predictions)
-
----
+| Endpoint | Returns |
+|---|---|
+| `GET /api/health` | Health check |
+| `GET /api/predictions` | Upcoming predictions |
+| `GET /api/history` | Past predictions and results |
+| `GET /api/accuracy` | Overall accuracy |
+| `GET /api/models` | Model comparison |
+| `GET /api/standings` | Current league table |
 
 ## Author
 
-**Mohammad Elmahi** - G00407950
-BSc (Hons) Computing  
-Atlantic Technological University, Galway-Mayo  
+Mohammad Elmahi · [LinkedIn](https://ie.linkedin.com/in/mohammad-elmahi)
 
-**Supervisor:** Gerard Harrison
-
-**Academic Year:** 2025-2026
-
----
-
-## License
-
-This project is submitted as part of a Final Year Project at ATU Galway-Mayo.
-
----
-
-## Acknowledgments
-
-- **football-data.org** - Premier League data API
-- **Kaggle** - Historical match dataset
-- **Render.com** - Free hosting platform
-- **Gerard Harrison** - Project supervision and guidance
+Supervised by Gerard Harrison. Data from football-data.org and Kaggle.
